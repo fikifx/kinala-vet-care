@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE html>
+<html b:css='false' b:defaultwidgetversion='2' b:layoutsVersion='3' b:responsive='true' b:templateVersion='1.0.0' expr:dir='data:blog.languageDirection' xmlns='http://www.w3.org/1999/xhtml' xmlns:b='http://www.google.com/2005/gml/b' xmlns:data='http://www.google.com/2005/gml/data' xmlns:expr='http://www.google.com/2005/gml/expr'>
+<head>
+  <b:include data='blog' name='all-head-content'/>
+  <title><data:blog.pageTitle/></title>
+  <b:skin><![CDATA[
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #F1F6F3;
+    }
+    iframe {
+      border: none;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      margin: 0;
+      padding: 0;
+    }
+    #main-wrapper {
+      display: none;
+    }
+  ]]></b:skin>
+</head>
+<body>
+  
+  <iframe src="https://script.google.com/macros/s/AKfycbzClHpbMkdOqrgGd9hWU_Hy7wGILeJeGVvLTwvIxsZLVV97CktF_fjoEyfL7Xl0F8wN/exec" allowfullscreen="true"></iframe>
+
+  <div id="main-wrapper">
+    <b:section class='main' id='main' showaddelement='no'>
+      <b:widget id='Blog1' locked='true' title='Blog Posts' type='Blog' version='1'>
+        <b:includable id='main'>
+          <!-- Disembunyikan -->
+        </b:includable>
+      </b:widget>
+    </b:section>
+  </div>
+  
+</body>
+</html>
