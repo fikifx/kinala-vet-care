@@ -51,6 +51,7 @@ function doPost(e) {
       "updateKeuangan",
       "deleteKeuangan",
       "getRekapUmum",
+      "fixPasienHeaders",
     ];
 
     if (allowedFunctions.indexOf(action) !== -1) {
@@ -81,6 +82,7 @@ function onOpen() {
     .addSeparator()
     .addItem("🔄 Refresh", "refreshAll")
     .addItem("✨ Perbaiki Format Header", "fixHeaders")
+    .addItem("🏥 Perbaiki Header Pasien (21 Kolom)", "fixPasienHeaders")
     .addToUi();
 }
 
@@ -133,6 +135,53 @@ function fixHeaders() {
   SpreadsheetApp.getUi().alert(
     "Format Header berhasil diperbaiki! Silakan cek sheet Dok Aila dan Dok Ratri.",
   );
+}
+
+function fixPasienHeaders() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(PASIEN_SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(PASIEN_SHEET_NAME);
+  }
+  
+  var firstCell = sheet.getRange(1, 1).getValue();
+  // Jika baris pertama bukan header, sisipkan baris kosong dulu
+  if (String(firstCell).toLowerCase() !== "no") {
+    sheet.insertRowBefore(1);
+  }
+  
+  // Selalu tulis ulang header agar kolom baru ikut masuk
+  sheet.getRange(1, 1, 1, 21).setValues([[
+    "No",
+    "Timestamp",
+    "Nama Owner",
+    "No HP Owner",
+    "Nama Kucing",
+    "Umur",
+    "BB",
+    "Suhu",
+    "Keluhan",
+    "Diagnosa",
+    "Treatment",
+    "Biaya Layanan",
+    "Metode Pembayaran",
+    "Bukti Pembayaran",
+    "Status Pembayaran",
+    "Jenis Pengobatan",
+    "Visit Rumah",
+    "Detail Rawat Jalan",
+    "Riwayat Bayar",
+    "Riwayat Vaksin",
+    "Riwayat Obat Cacing"
+  ]]);
+  sheet.getRange(1, 1, 1, 21).setFontWeight("bold").setBackground("#EAF2EE");
+  sheet.setFrozenRows(1);
+  
+  if(SpreadsheetApp.getUi) {
+    try {
+      SpreadsheetApp.getUi().alert("Header Data Pasien berhasil diperbarui ke 21 kolom terbaru!");
+    } catch(e) {}
+  }
 }
 
 // ── HELPERS ──────────────────────────────────────────
@@ -320,6 +369,29 @@ function ensureHeaders_(sheet) {
 }
 
 // ── TAMBAH BARANG ────────────────────────────────────
+function debugPasien() {
+  try {
+    var data = getPasienData();
+    var msg = "Jumlah data terbaca: " + data.length + "\n\n";
+    if (data.length > 0) {
+      msg += "Data pertama: " + JSON.stringify(data[0]);
+    } else {
+      var sheet = getPasienSheet_();
+      var lastRow = sheet.getLastRow();
+      msg += "lastRow di sheet: " + lastRow + "\n";
+      msg += "PASIEN_START_ROW: " + PASIEN_START_ROW + "\n";
+      if (lastRow >= PASIEN_START_ROW) {
+        var rawData = sheet.getRange(PASIEN_START_ROW, 1, lastRow - PASIEN_START_ROW + 1, 18).getValues();
+        msg += "Jumlah raw row: " + rawData.length + "\n";
+        msg += "Raw Row 1 Nama Owner (r[2]): '" + rawData[0][2] + "'\n";
+      }
+    }
+    SpreadsheetApp.getUi().alert("DEBUG INFO:\n" + msg);
+  } catch (e) {
+    SpreadsheetApp.getUi().alert("DEBUG ERROR:\n" + e.message);
+  }
+}
+
 function processForm(f) {
   var sheet = getSheetOrThrow_(f.pilihDokter);
   ensureHeaders_(sheet);
@@ -563,128 +635,194 @@ function refreshAll() {
 }
 
 // ================================================================
+// ================================================================
 // FITUR DATA PASIEN
 // ================================================================
 
 var PASIEN_SHEET_NAME = "Data Pasien";
-var PASIEN_START_ROW = 2; // Asumsi baris 1 adalah header
+var PASIEN_START_ROW = 2; // Baris 1 = header
 
+// Header lengkap 21 kolom
+var PASIEN_HEADERS = [
+  "No", "Timestamp", "Nama Owner", "No HP Owner", "Nama Kucing",
+  "Umur", "BB", "Suhu", "Keluhan", "Diagnosa",
+  "Treatment", "Biaya Layanan", "Metode Pembayaran", "Bukti Pembayaran", "Status Pembayaran",
+  "Jenis Pengobatan", "Visit Rumah", "Detail Rawat Jalan",
+  "Riwayat Bayar", "Riwayat Vaksin", "Riwayat Obat Cacing"
+];
+
+/**
+ * Ambil sheet Data Pasien. Jika belum ada, buat + set header.
+ * Jika sudah ada tapi kurang kolom, tambahkan header kolom baru.
+ * Tidak menulis apapun kalau header sudah lengkap (cepat).
+ */
 function getPasienSheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName(PASIEN_SHEET_NAME);
+  
   if (!sheet) {
-    // Buat sheet baru jika belum ada
+    // Sheet belum ada — buat baru dengan header lengkap
     sheet = ss.insertSheet(PASIEN_SHEET_NAME);
-    sheet.appendRow([
-      "No",
-      "Timestamp",
-      "Nama Owner",
-      "No HP Owner",
-      "Nama Kucing",
-      "Umur",
-      "BB",
-      "Suhu",
-      "Keluhan",
-      "Diagnosa",
-      "Treatment",
-      "Biaya Layanan",
-      "Metode Pembayaran",
-      "Bukti Pembayaran",
-      "Status Pembayaran",
-    ]);
-    sheet.getRange(1, 1, 1, 15).setFontWeight("bold").setBackground("#EAF2EE");
+    sheet.getRange(1, 1, 1, PASIEN_HEADERS.length)
+         .setValues([PASIEN_HEADERS])
+         .setFontWeight("bold")
+         .setBackground("#EAF2EE");
     sheet.setFrozenRows(1);
+    return sheet;
   }
+  
+  // Sheet sudah ada — cek apakah header perlu ditambahkan
+  var lastCol = sheet.getLastColumn();
+  if (lastCol < PASIEN_HEADERS.length) {
+    // Baca header yang ada
+    var existingHeaders = lastCol > 0
+      ? sheet.getRange(1, 1, 1, lastCol).getValues()[0]
+      : [];
+    
+    // Cek apakah A1 sudah "No" (ada header). Kalau belum, set semua header
+    var firstVal = String(existingHeaders[0] || "").toLowerCase();
+    if (firstVal !== "no") {
+      // Sheet punya data tapi tanpa header — tambahkan header di baris 1
+      // Ini jarang terjadi, tapi handle untuk safety
+      sheet.insertRowBefore(1);
+      sheet.getRange(1, 1, 1, PASIEN_HEADERS.length)
+           .setValues([PASIEN_HEADERS])
+           .setFontWeight("bold")
+           .setBackground("#EAF2EE");
+      sheet.setFrozenRows(1);
+    } else {
+      // Header ada, tapi kurang kolom — tambahkan kolom yang kurang
+      for (var c = lastCol + 1; c <= PASIEN_HEADERS.length; c++) {
+        sheet.getRange(1, c)
+             .setValue(PASIEN_HEADERS[c - 1])
+             .setFontWeight("bold")
+             .setBackground("#EAF2EE");
+      }
+    }
+  }
+  
   return sheet;
 }
 
+/**
+ * Fungsi publik: jalankan sekali dari GAS Editor untuk migrasi header lama ke 21 kolom.
+ */
+function fixPasienHeaders() {
+  getPasienSheet_(); // Trigger header fix
+  SpreadsheetApp.getActiveSpreadsheet().toast(
+    "Header 'Data Pasien' sudah diperbarui ke 21 kolom.",
+    "✅ Fix Pasien Headers", 4
+  );
+}
+
+/**
+ * Baca semua data pasien dari sheet.
+ * Mengembalikan array objek, diurutkan dari No terbesar (terbaru).
+ */
 function getPasienData() {
   var sheet = getPasienSheet_();
   var lastRow = sheet.getLastRow();
+  
+  // Tidak ada data (hanya header atau kosong)
   if (lastRow < PASIEN_START_ROW) return [];
-
-  var data = sheet
-    .getRange(PASIEN_START_ROW, 1, lastRow - PASIEN_START_ROW + 1, 15)
-    .getValues();
+  
+  var numDataRows = lastRow - PASIEN_START_ROW + 1;
+  var numCols     = PASIEN_HEADERS.length; // Selalu baca 21 kolom
+  
+  // Pastikan sheet punya cukup kolom (bisa terjadi kalau data lama hanya 15 kolom)
+  var sheetCols = sheet.getLastColumn();
+  var readCols  = Math.min(numCols, Math.max(sheetCols, 15));
+  
+  var raw = sheet.getRange(PASIEN_START_ROW, 1, numDataRows, readCols).getValues();
   var result = [];
-
-  for (var i = 0; i < data.length; i++) {
-    var r = data[i];
-    if (!r[2]) continue; // Skip jika Nama Owner kosong
+  
+  for (var i = 0; i < raw.length; i++) {
+    var r = raw[i];
+    // Skip baris yang benar-benar kosong (tidak ada No DAN tidak ada Nama Owner)
+    var noVal    = String(r[0] || "").trim();
+    var ownerVal = String(r[2] || "").trim();
+    if (!noVal && !ownerVal) continue;
+    
     result.push({
-      no: r[0],
-      ts:
-        r[1] instanceof Date
-          ? Utilities.formatDate(
-              r[1],
-              Session.getScriptTimeZone(),
-              "dd/MM/yyyy HH:mm",
-            )
-          : r[1],
-      namaOwner: r[2],
-      noHp: r[3],
-      namaKucing: r[4],
-      umur: r[5],
-      bb: r[6],
-      suhu: r[7],
-      keluhan: r[8],
-      diagnosa: r[9],
-      treatment: r[10],
-      biaya: parseFloat(r[11]) || 0,
-      metodePembayaran: r[12],
-      buktiUrl: r[13],
-      statusPembayaran: r[14],
-      rowNumber: PASIEN_START_ROW + i,
+      no:               r[0],
+      ts:               r[1] instanceof Date
+                          ? Utilities.formatDate(r[1], Session.getScriptTimeZone(), "dd/MM/yyyy HH:mm")
+                          : String(r[1] || ""),
+      namaOwner:        String(r[2]  || ""),
+      noHp:             String(r[3]  || ""),
+      namaKucing:       String(r[4]  || ""),
+      umur:             String(r[5]  || ""),
+      bb:               String(r[6]  || ""),
+      suhu:             String(r[7]  || ""),
+      keluhan:          String(r[8]  || ""),
+      diagnosa:         String(r[9]  || ""),
+      treatment:        String(r[10] || ""),
+      biaya:            parseFloat(r[11]) || 0,
+      metodePembayaran: String(r[12] || ""),
+      buktiUrl:         String(r[13] || ""),
+      statusPembayaran: String(r[14] || "Belum Bayar"),
+      jenisPengobatan:  String(r[15] || ""),
+      visitRumah:       String(r[16] || ""),
+      detailRawatJalan: String(r[17] || "[]"),
+      riwayatBayar:     String(r[18] || "[]"),
+      riwayatVaksin:    String(r[19] || "[]"),
+      riwayatObatCacing:String(r[20] || "[]"),
+      rowNumber:        PASIEN_START_ROW + i,
     });
   }
-  // Urutkan dari yang terbaru (No terbesar)
-  result.sort(function (a, b) {
-    return b.no - a.no;
-  });
+  
+  // Urutkan dari No terbesar (paling baru)
+  result.sort(function (a, b) { return (Number(b.no) || 0) - (Number(a.no) || 0); });
   return result;
 }
 
+/**
+ * Simpan data pasien baru ke spreadsheet.
+ */
 function processPasienForm(f) {
-  var sheet = getPasienSheet_();
+  var sheet   = getPasienSheet_();
   var lastRow = sheet.getLastRow();
-
-  // Cari No urut terakhir
+  
+  // Cari nomor urut terbesar
   var noUrut = 1;
   if (lastRow >= PASIEN_START_ROW) {
-    var nos = sheet
-      .getRange(PASIEN_START_ROW, 1, lastRow - PASIEN_START_ROW + 1, 1)
-      .getValues();
+    var nos = sheet.getRange(PASIEN_START_ROW, 1, lastRow - PASIEN_START_ROW + 1, 1).getValues();
     for (var i = 0; i < nos.length; i++) {
-      var n = parseInt(nos[i][0]);
+      var n = parseInt(nos[i][0], 10);
       if (!isNaN(n) && n >= noUrut) noUrut = n + 1;
     }
   }
-
-  var row = lastRow + 1;
-  sheet
-    .getRange(row, 1, 1, 15)
-    .setValues([
-      [
-        noUrut,
-        new Date(),
-        (f.namaOwner || "").trim(),
-        (f.noHp || "").trim(),
-        (f.namaKucing || "").trim(),
-        (f.umur || "").trim(),
-        (f.bb || "").trim(),
-        (f.suhu || "").trim(),
-        (f.keluhan || "").trim(),
-        (f.diagnosa || "").trim(),
-        (f.treatment || "").trim(),
-        parseFloat(f.biaya) || 0,
-        (f.metodePembayaran || "").trim(),
-        (f.buktiUrl || "").trim(),
-        (f.statusPembayaran || "").trim(),
-      ],
-    ]);
-
-  return { ok: true, no: noUrut, sheet: PASIEN_SHEET_NAME };
+  
+  // Baris tujuan — minimal PASIEN_START_ROW agar tidak pernah menimpa header
+  var targetRow = Math.max(lastRow + 1, PASIEN_START_ROW);
+  
+  sheet.getRange(targetRow, 1, 1, PASIEN_HEADERS.length).setValues([[
+    noUrut,
+    new Date(),
+    String(f.namaOwner           || "").trim(),
+    String(f.noHp                || "").trim(),
+    String(f.namaKucing          || "").trim(),
+    String(f.umur                || "").trim(),
+    String(f.bb                  || "").trim(),
+    String(f.suhu                || "").trim(),
+    String(f.keluhan             || "").trim(),
+    String(f.diagnosa            || "").trim(),
+    String(f.treatment           || "").trim(),
+    parseFloat(f.biaya)          || 0,
+    String(f.metodePembayaran    || "-").trim(),
+    String(f.buktiUrl            || "").trim(),
+    String(f.statusPembayaran    || "Belum Bayar").trim(),
+    String(f.jenisPengobatan     || "").trim(),
+    String(f.visitRumah          || "").trim(),
+    String(f.detailRawatJalan    || "[]").trim(),
+    String(f.riwayatBayar        || "[]").trim(),
+    String(f.riwayatVaksin       || "[]").trim(),
+    String(f.riwayatObatCacing   || "[]").trim(),
+  ]]);
+  
+  return { ok: true, no: noUrut, sheet: PASIEN_SHEET_NAME, row: targetRow };
 }
+
 
 // ── EDIT PASIEN ──────────────────────────────────────
 function updatePasien(rowNumber, f) {
@@ -699,11 +837,11 @@ function updatePasien(rowNumber, f) {
       "Baris data pasien tidak valid, mungkin sudah berubah. Silakan refresh dan coba lagi.",
     );
   }
-  var existing = sheet.getRange(rowNumber, 1, 1, 15).getValues()[0];
+  var existing = sheet.getRange(rowNumber, 1, 1, 21).getValues()[0];
   var buktiUrl =
     f.buktiUrl && f.buktiUrl.trim() ? f.buktiUrl.trim() : existing[13];
   sheet
-    .getRange(rowNumber, 1, 1, 15)
+    .getRange(rowNumber, 1, 1, 21)
     .setValues([
       [
         existing[0],
@@ -721,6 +859,12 @@ function updatePasien(rowNumber, f) {
         (f.metodePembayaran || "").trim(),
         buktiUrl,
         (f.statusPembayaran || "").trim(),
+        (f.jenisPengobatan || "").trim(),
+        (f.visitRumah || "").trim(),
+        (f.detailRawatJalan || "[]").trim(),
+        (f.riwayatBayar || "[]").trim(),
+        (f.riwayatVaksin || "[]").trim(),
+        (f.riwayatObatCacing || "[]").trim(),
       ],
     ]);
   return { ok: true, row: rowNumber };
