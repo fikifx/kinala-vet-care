@@ -2324,11 +2324,8 @@
         openOverlay("overlayDetail");
       }
       function dlItem(label, val) { return '<div class="dl-item"><dt>' + label + '</dt><dd>' + escapeHtml(val || "—") + '</dd></div>'; }
-<<<<<<< HEAD
       // dlItemHtml: seperti dlItem tapi value tidak di-escape (untuk konten HTML seperti badge/chip)
       function dlItemHtml(label, valHtml) { return '<div class="dl-item"><dt>' + label + '</dt><dd>' + (valHtml || "—") + '</dd></div>'; }
-=======
->>>>>>> ced720ed8d62722166085aa8c8c390ff59839a21
 
       document.getElementById("btnEditItem").addEventListener("click", function () {
         var it = state.detail;
@@ -2754,12 +2751,8 @@
         } catch (e) { }
 
         var html = '<dl class="dl-grid">' +
-<<<<<<< HEAD
           dlItem("Waktu", it.ts) +
           dlItemHtml("Status Bayar", '<span class="status-chip" style="background:' + stSoft + ';color:' + stColor + '"><span class="dot" style="background:' + stColor + '"></span>' + escapeHtml(it.statusPembayaran || "Belum Bayar") + '</span>') +
-=======
-          dlItem("Waktu", it.ts) + dlItem("Status Bayar", '<span class="status-chip" style="background:' + stSoft + ';color:' + stColor + '"><span class="dot" style="background:' + stColor + '"></span>' + escapeHtml(it.statusPembayaran) + '</span>') +
->>>>>>> ced720ed8d62722166085aa8c8c390ff59839a21
           dlItem("Nama Owner", it.namaOwner) + dlItem("No HP Owner", it.noHp) +
           dlItem("Nama Kucing", it.namaKucing) + dlItem("Umur", it.umur) +
           dlItem("Berat Badan", it.bb + " kg") + dlItem("Suhu", it.suhu + " °C") +
