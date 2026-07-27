@@ -1459,7 +1459,7 @@
                 </div>
                 <div class="field">
                   <label>Harga Satuan (Rp)</label>
-                  <input type="number" id="fHarga" step="1" min="0" placeholder="0">
+                  <input type="text" inputmode="numeric" id="fHarga" placeholder="0">
                 </div>
                 <div class="field">
                   <label>Stok Minimum</label>
@@ -1642,7 +1642,7 @@
                 </div>
                 <div class="field">
                   <label>Jumlah (Rp) <span class="req">*</span></label>
-                  <input type="number" id="kJumlah" min="0" step="1" required placeholder="0">
+                  <input type="text" inputmode="numeric" id="kJumlah" required placeholder="0">
                 </div>
                 <div class="field">
                   <label>Metode</label>
@@ -1842,7 +1842,7 @@
                 </div>
                 <div class="field">
                   <label>Total Biaya Layanan (Rp)</label>
-                  <input type="number" id="pBiaya" min="0" placeholder="0">
+                  <input type="text" inputmode="numeric" id="pBiaya" placeholder="0">
                 </div>
                 <div class="field">
                   <label>Status Pembayaran</label>
@@ -1980,7 +1980,7 @@
           <div class="field full"><label>Nama Barang</label><input type="text" id="eNama"></div>
           <div class="field"><label>Jumlah</label><input type="number" id="eJumlah" step="0.1" min="0"></div>
           <div class="field"><label>Satuan</label><input type="text" id="eSatuan"></div>
-          <div class="field"><label>Harga Satuan (Rp)</label><input type="number" id="eHarga" step="1" min="0"></div>
+          <div class="field"><label>Harga Satuan (Rp)</label><input type="text" inputmode="numeric" id="eHarga"></div>
           <div class="field"><label>Stok Minimum</label><input type="number" id="eStokMin" step="0.1" min="0"></div>
           <div class="field full"><label>Keterangan</label><input type="text" id="eKet"></div>
         </div>
@@ -2333,7 +2333,7 @@
         document.getElementById("eNama").value = it.nama;
         document.getElementById("eJumlah").value = it.jumlah;
         document.getElementById("eSatuan").value = it.satuan;
-        document.getElementById("eHarga").value = it.hargaSat;
+        document.getElementById("eHarga").value = it.hargaSat ? parseInt(it.hargaSat, 10).toLocaleString("id-ID") : "";
         document.getElementById("eStokMin").value = it.stokMin;
         document.getElementById("eKet").value = it.keterangan;
         document.querySelectorAll('#editSrcToggle input').forEach(function (r) {
@@ -2357,7 +2357,7 @@
           namaBarang: document.getElementById("eNama").value.trim(),
           jumlah: document.getElementById("eJumlah").value,
           satuan: document.getElementById("eSatuan").value.trim(),
-          hargaSatuan: document.getElementById("eHarga").value,
+          hargaSatuan: String(document.getElementById("eHarga").value).replace(/[^0-9]/g, ""),
           stokMinimum: document.getElementById("eStokMin").value,
           keterangan: document.getElementById("eKet").value.trim()
         };
@@ -2411,7 +2411,7 @@
 
       function calcTotal() {
         var j = Number(document.getElementById("fJumlah").value) || 0;
-        var h = Number(document.getElementById("fHarga").value) || 0;
+        var h = Number(String(document.getElementById("fHarga").value).replace(/[^0-9]/g, "")) || 0;
         document.getElementById("calcTotal").textContent = rupiah(j * h);
         validateForm();
       }
@@ -2445,7 +2445,7 @@
           jumlah: document.getElementById("fJumlah").value,
           satuan: document.getElementById("fSatuan").value.trim(),
           keterangan: document.getElementById("fKet").value.trim(),
-          hargaSatuan: document.getElementById("fHarga").value || "0",
+          hargaSatuan: String(document.getElementById("fHarga").value).replace(/[^0-9]/g, "") || "0",
           stokMinimum: document.getElementById("fStokMin").value || "0"
         };
         setFormStatus("⏳ Menyimpan ke Spreadsheet…", "loading");
@@ -2965,7 +2965,7 @@
           keluhan: document.getElementById("pKeluhan").value.trim(),
           diagnosa: document.getElementById("pDiagnosa").value.trim(),
           treatment: document.getElementById("pTreatment").value.trim(),
-          biaya: document.getElementById("pBiaya").value || 0,
+          biaya: String(document.getElementById("pBiaya").value).replace(/[^0-9]/g, "") || 0,
           metodePembayaran: document.getElementById("pMetodeBayar").value,
           statusPembayaran: document.getElementById("pStatusBayar").value,
           jenisPengobatan: document.getElementById("pJenisPengobatan").value,
@@ -3088,7 +3088,7 @@
         } catch (e) { }
         renumberRiwayatRows("containerObatCacing", "obatCacingEmptyState", "Obat Cacing");
 
-        document.getElementById("pBiaya").value = it.biaya || 0;
+        document.getElementById("pBiaya").value = it.biaya ? parseInt(it.biaya, 10).toLocaleString("id-ID") : "";
         document.getElementById("pStatusBayar").value = it.statusPembayaran || "Belum Bayar";
         document.getElementById("pMetodeBayar").value = it.metodePembayaran || "-";
         document.getElementById("pBuktiFile").value = "";
@@ -3227,7 +3227,7 @@
           jenis: document.querySelector('#jenisToggle input:checked').value,
           kategori: document.getElementById("kKategori").value,
           keterangan: document.getElementById("kKeterangan").value.trim(),
-          jumlah: document.getElementById("kJumlah").value || 0,
+          jumlah: String(document.getElementById("kJumlah").value).replace(/[^0-9]/g, "") || 0,
           metode: document.getElementById("kMetode").value,
           terkaitDok: document.getElementById("kTerkaitDok").value,
           tanggal: document.getElementById("kTanggal").value,
@@ -3300,7 +3300,7 @@
         document.getElementById("keuanganFormTitle").textContent = "Edit Transaksi";
         document.getElementById("kTanggal").value = it.tanggal;
         document.getElementById("kKeterangan").value = it.keterangan;
-        document.getElementById("kJumlah").value = it.jumlah;
+        document.getElementById("kJumlah").value = it.jumlah ? parseInt(it.jumlah, 10).toLocaleString("id-ID") : "";
         document.getElementById("kMetode").value = it.metode || "Tunai";
         document.getElementById("kTerkaitDok").value = it.terkaitDok || "Umum";
         document.querySelectorAll('#jenisToggle input').forEach(function (r) {
@@ -3324,6 +3324,20 @@
             loadKeuanganData();
           });
         });
+      });
+
+      
+      /* ---------------- format rupiah inputs ---------------- */
+      function formatRupiahInput(e) {
+        var val = e.target.value.replace(/[^0-9]/g, '');
+        if(val === "") { e.target.value = ""; return; }
+        e.target.value = parseInt(val, 10).toLocaleString('id-ID');
+      }
+      ["fHarga", "eHarga", "kJumlah", "pBiaya"].forEach(function(id) {
+        var el = document.getElementById(id);
+        if(el) {
+          el.addEventListener("input", formatRupiahInput);
+        }
       });
 
       /* ---------------- init ---------------- */
